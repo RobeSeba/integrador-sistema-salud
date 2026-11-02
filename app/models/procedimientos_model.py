@@ -119,13 +119,14 @@ class ProcedimientosModel(BaseModel):
             "descripcion": meta["descripcion"],
             "consulta_sql": consulta,
             "parametros": {
-                "FechaInicio": filtros.fecha_inicio,
-                "FechaFin": filtros.fecha_fin,
-                "CodigoIpress": codigo_ipress,
-                "Region": region,
-                "UmbralOcupacion": (
-                    filtros.umbral_ocupacion if clave == "utilizacion_camas" else None
-                ),
+                k: v for k, v in {
+                    "FechaInicio": filtros.fecha_inicio,
+                    "FechaFin": filtros.fecha_fin,
+                    "CodigoIpress": codigo_ipress,
+                    "Region": region,
+                    "UmbralOcupacion": filtros.umbral_ocupacion,
+                }.items()
+                if k in meta["parametros"] and v is not None
             },
             "resultados": resultados,
             "etiqueta_filtros": filtros.etiqueta_territorio(),

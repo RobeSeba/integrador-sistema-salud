@@ -32,6 +32,7 @@ from ..models.ranking_model import (
     resolver_indicador,
 )
 from ..models.territorio_model import TerritorioModel
+from ..models import carga_aplicador
 from .exportar import construir_exportacion
 from .seguridad import exigir_admin
 
@@ -476,19 +477,21 @@ def carga_nueva():
             hash_archivo=CargaModel.hash_archivo(ruta),
         )
 
-        # El archivo queda en PENDIENTE: la aplicacion no inserta hechos de
-        # forma automatica. La validacion/aplicacion la realiza el operador
-        # desde el procedimiento almacenado correspondiente.
-        CargaModel.actualizar_resultado(
-            id_carga, "VALIDADO",
-            mensaje=(
-                "Archivo recibido y almacenado. "
-                "Pendiente de aplicacion mediante procedimiento almacenado."
-            ),
-        )
+        try:
+            insertadas, rechazadas, mensaje = carga_aplicador.aplicar(
+                tabla_destino, ruta, request.form.get("modo_carga") or "INCREMENTAL")
+            CargaModel.actualizar_resultado(
+                id_carga, "APLICADO", filas_insertadas=insertadas,
+                filas_rechazadas=rechazadas, mensaje=mensaje)
+            flash(f"Carga #{id_carga} aplicada: {mensaje}", "ok")
+        except carga_aplicador.ErrorCarga as e:
+            CargaModel.actualizar_resultado(id_carga, "ERROR", mensaje=str(e))
+            flash(f"Carga #{id_carga} rechazada: {e}", "error")
+        except Exception as e:
+            CargaModel.actualizar_resultado(id_carga, "ERROR", mensaje=f"Error inesperado: {e}")
+            flash(f"Carga #{id_carga} fallo: {e}", "error")
         _auditar("CARGAS", "REGISTRO",
                  f"Carga #{id_carga} de '{nombre}' hacia {tabla_destino}")
-        flash(f"Archivo '{nombre}' registrado como carga #{id_carga}.", "ok")
         return redirect(url_for("admin.cargas"))
 
     contexto = {
