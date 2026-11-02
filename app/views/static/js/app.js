@@ -61,14 +61,39 @@
     });
   }
 
-  /* Marca la fila de la tabla que recibe el foco del teclado. */
-  function navegacionTabla() {
-    var tablas = document.querySelectorAll(".tabla-datos tbody tr");
-    Array.prototype.forEach.call(tablas, function (fila) {
-      fila.addEventListener("mouseover", function () { fila.style.background = "#eef6fc"; });
-      fila.addEventListener("mouseout", function () { fila.style.background = ""; });
+/* Contiene el desplazamiento sin dividir el encabezado y los datos en
+   tablas independientes. Tambien permite recorrer el contenedor con teclado. */
+function navegacionTabla() {
+  var tablasDatos = document.querySelectorAll("table.tabla-datos");
+
+  Array.prototype.forEach.call(tablasDatos, function (tabla) {
+    if (!tabla.parentNode ||
+        (tabla.parentElement && tabla.parentElement.classList.contains("tabla-contenedor"))) {
+      return;
+    }
+
+    var contenedor = document.createElement("div");
+    contenedor.className = "tabla-contenedor";
+    contenedor.setAttribute("tabindex", "0");
+    contenedor.setAttribute("role", "region");
+    contenedor.setAttribute("aria-label", "Tabla de datos desplazable");
+
+    tabla.parentNode.insertBefore(contenedor, tabla);
+    contenedor.appendChild(tabla);
+  });
+
+  var tablas = document.querySelectorAll(".tabla-datos tbody tr");
+
+  Array.prototype.forEach.call(tablas, function (fila) {
+    fila.addEventListener("mouseover", function () {
+      fila.style.background = "#eef6fc";
     });
-  }
+
+    fila.addEventListener("mouseout", function () {
+      fila.style.background = "";
+    });
+  });
+}
 
   /* Evita el doble envio en formularios con carga de archivos o acciones
      destructivas (POST). */

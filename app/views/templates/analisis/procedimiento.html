@@ -3,11 +3,12 @@
 
 {# Los procedimientos devuelven tuplas heterogeneas; esta macro evita tener que
    adivinar el tipo en cada celda. #}
-{% macro celda(valor) -%}
-  {%- if valor is none -%}<td>-</td>
+{% macro celda(valor, numerica=false) -%}
+  {%- if valor is none -%}<td{% if numerica %} class="num"{% endif %}>-</td>
   {%- elif valor is boolean -%}<td>{{ 'SI' if valor else 'NO' }}</td>
   {%- elif valor is integer -%}<td class="num">{{ valor|numero }}</td>
   {%- elif valor is float -%}<td class="num">{{ valor|numero(2) }}</td>
+  {%- elif valor is number -%}<td class="num">{{ valor|texto }}</td>
   {%- elif valor is string and valor|length >= 8 and valor[:2] == '20' and valor[4:5] == '-' -%}<td>{{ valor|texto }}</td>
   {%- else -%}<td>{{ valor|texto }}</td>{%- endif -%}
 {%- endmacro %}
@@ -48,12 +49,12 @@
   {% if conjunto.filas %}
   <table class="tabla tabla-datos">
     <thead>
-      <tr>{% for columna in conjunto.columnas %}<th>{{ columna }}</th>{% endfor %}</tr>
+<tr>{% for columna in conjunto.columnas %}<th{% if loop.index0 in conjunto.columnas_numericas %} class="num"{% endif %}>{{ columna }}</th>{% endfor %}</tr>
     </thead>
     <tbody>
       {% for fila in conjunto.filas %}
       <tr>
-        {% for valor in fila %}{{ celda(valor) }}{% endfor %}
+{% for valor in fila %}{{ celda(valor, loop.index0 in conjunto.columnas_numericas) }}{% endfor %}
       </tr>
       {% endfor %}
     </tbody>

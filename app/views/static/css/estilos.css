@@ -154,13 +154,15 @@ input:focus, select:focus { outline: 2px solid var(--azul-claro); outline-offset
 .tabla thead th {
   background: var(--azul-humo); color: var(--azul); font-weight: 600;
   font-size: 12px; text-transform: uppercase; letter-spacing: .3px;
-  position: sticky; top: 0;
+  position: sticky; top: 0; z-index: 1;
 }
 .tabla tbody tr:hover { background: #f8fbfe; }
 .tabla .num { text-align: right; font-variant-numeric: tabular-nums; }
 .tabla .centro { text-align: center; }
-.tabla-datos { display: block; overflow-x: auto; max-height: 70vh; }
-.tabla-datos thead, .tabla-datos tbody { display: table; width: 100%; table-layout: auto; }
+.tabla-contenedor { max-width: 100%; max-height: 70vh; overflow: auto; margin-bottom: 12px; }
+.tabla-contenedor:focus-visible { outline: 2px solid var(--azul-claro); outline-offset: 2px; }
+.tabla-contenedor .tabla-datos { margin-bottom: 0; }
+.tabla-datos th, .tabla-datos td.num { white-space: nowrap; }
 .tabla-simple th { width: 40%; background: var(--gris-claro); font-weight: 600; }
 .detalle { max-width: 420px; }
 
