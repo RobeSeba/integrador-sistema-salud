@@ -165,7 +165,7 @@ class EpidemiologiaModel(BaseModel):
             SELECT COUNT(*) AS fallecidos,
                    CAST(AVG(CAST(edad AS FLOAT)) AS DECIMAL(5,1)) AS edad_promedio,
                    MAX(edad) AS edad_maxima,
-                   ISNULL(SUM(CASE WHEN flag_vacuna = 1 THEN 1 ELSE 0 END), 0)
+                   ISNULL(SUM(CASE WHEN flag_vacuna >=1 THEN 1 ELSE 0 END), 0)
                        AS vacunados,
                    ISNULL(SUM(CASE WHEN flag_hospitalizado = 1 THEN 1 ELSE 0 END), 0)
                        AS hospitalizados,
@@ -175,7 +175,7 @@ class EpidemiologiaModel(BaseModel):
                        AS hombres,
                    ISNULL(SUM(CASE WHEN sexo = N'F' THEN 1 ELSE 0 END), 0)
                        AS mujeres,
-                   ROUND(SUM(CASE WHEN flag_vacuna = 1 THEN 0.0 ELSE 1.0 END)
+                   ROUND(SUM(CASE WHEN flag_vacuna >=1 THEN 0.0 ELSE 1.0 END)
                        / NULLIF(COUNT(*), 0) * 100.0, 1) AS porc_sin_vacuna
             FROM dbo.dim_fallecidos_covid
             {_where(condiciones)}
@@ -189,7 +189,7 @@ class EpidemiologiaModel(BaseModel):
         sql = f"""
             SELECT CONVERT(CHAR(7), fecha_fallecimiento, 126) AS periodo,
                    COUNT(*) AS fallecidos,
-                   SUM(CASE WHEN flag_vacuna = 1 THEN 1 ELSE 0 END) AS vacunados,
+                   SUM(CASE WHEN flag_vacuna >=1 THEN 1 ELSE 0 END) AS vacunados,
                    SUM(CASE WHEN flag_vacuna IS NULL OR flag_vacuna = 0 THEN 1 ELSE 0 END)
                        AS no_vacunados
             FROM dbo.dim_fallecidos_covid
@@ -206,8 +206,8 @@ class EpidemiologiaModel(BaseModel):
         sql = f"""
             SELECT TOP (?) {FALLBACK_DPTO} AS departamento,
                    COUNT(*) AS fallecidos,
-                   SUM(CASE WHEN flag_vacuna = 1 THEN 1 ELSE 0 END) AS vacunados,
-                   ROUND(SUM(CASE WHEN flag_vacuna = 1 THEN 1.0 ELSE 0 END)
+                   SUM(CASE WHEN flag_vacuna >=1 THEN 1 ELSE 0 END) AS vacunados,
+                   ROUND(SUM(CASE WHEN flag_vacuna >=1 THEN 1.0 ELSE 0 END)
                        / COUNT(*) * 100.0, 1) AS porc_vacunados,
                    SUM(CASE WHEN flag_hospitalizado = 1 THEN 1.0 ELSE 0 END)
                        / COUNT(*) * 100.0 AS porc_hospitalizados,
@@ -278,7 +278,7 @@ class EpidemiologiaModel(BaseModel):
             SELECT YEAR(fecha_fallecimiento) AS ano,
                    COUNT(*) AS fallecidos,
                    SUM(CASE WHEN flag_uci = 1 THEN 1 ELSE 0 END) AS en_uci,
-                   ROUND(SUM(CASE WHEN flag_vacuna = 1 THEN 1.0 ELSE 0 END)
+                   ROUND(SUM(CASE WHEN flag_vacuna >=1 THEN 1.0 ELSE 0 END)
                        / COUNT(*) * 100.0, 1) AS porc_vacunados
             FROM dbo.dim_fallecidos_covid
             {_where(condiciones)}
