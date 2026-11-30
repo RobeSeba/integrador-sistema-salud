@@ -24,6 +24,8 @@
   {{ kpi('Vacunados', resumen.vacunados|numero,
         ((resumen.vacunados * 100 / (resumen.fallecidos or 1))|round(1)) ~ '% del total',
         'alerta') }}
+  {{ kpi('Sin vacuna', resumen.porc_sin_vacuna|numero(1, '%'),
+        'de los fallecidos no tenía vacuna', 'critico') }}
   {{ kpi('Hospitalizados', resumen.hospitalizados|numero,
         ((resumen.hospitalizados * 100 / (resumen.fallecidos or 1))|round(1)) ~ '% del total') }}
   {{ kpi('En UCI', resumen.en_uci|numero,

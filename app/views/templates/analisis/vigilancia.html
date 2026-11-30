@@ -24,6 +24,9 @@
   {{ kpi('Hospitalizaciones', resumen.hospitalizaciones|numero, 'menores de 5 y 60+') }}
   {{ kpi('Defunciones', resumen.defunciones|numero, 'menores de 5 y 60+',
         'critico' if (resumen.defunciones or 0) > 0 else 'neutro') }}
+  {{ kpi('Letalidad de neumonía', resumen.letalidad_neumonia|numero(2, '%'),
+        'defunciones ÷ neumonías',
+        'critico' if (resumen.letalidad_neumonia or 0) > 0 else 'neutro') }}
   {{ kpi('Semanas reportadas', resumen.semanas_reportadas|numero,
         resumen.anios_cubiertos|numero ~ ' año(s) con datos') }}
 </section>

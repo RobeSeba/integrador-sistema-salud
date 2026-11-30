@@ -59,7 +59,11 @@ class EpidemiologiaModel(BaseModel):
                    ISNULL(SUM(total_hosp_men5) + SUM(total_hosp_60mas), 0)
                        AS hospitalizaciones,
                    ISNULL(SUM(total_def_men5) + SUM(total_def_60mas), 0)
-                       AS defunciones
+                       AS defunciones,
+                   ROUND(CAST(ISNULL(SUM(total_def_men5) + SUM(total_def_60mas), 0)
+                       AS FLOAT) / NULLIF(ISNULL(SUM(total_neumonias_men5)
+                           + SUM(total_neumonias_60mas), 0), 0) * 100.0, 2)
+                       AS letalidad_neumonia
             FROM dbo.dim_vigilancia_iras
             {_where(condiciones)}
         """
@@ -170,7 +174,9 @@ class EpidemiologiaModel(BaseModel):
                    ISNULL(SUM(CASE WHEN sexo = N'M' THEN 1 ELSE 0 END), 0)
                        AS hombres,
                    ISNULL(SUM(CASE WHEN sexo = N'F' THEN 1 ELSE 0 END), 0)
-                       AS mujeres
+                       AS mujeres,
+                   ROUND(SUM(CASE WHEN flag_vacuna = 1 THEN 0.0 ELSE 1.0 END)
+                       / NULLIF(COUNT(*), 0) * 100.0, 1) AS porc_sin_vacuna
             FROM dbo.dim_fallecidos_covid
             {_where(condiciones)}
         """

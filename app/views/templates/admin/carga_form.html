@@ -10,7 +10,7 @@
   <div class="campo">
     <label for="archivo">Archivo</label>
     <input type="file" id="archivo" name="archivo" required
-           accept="{{ extensiones|join(',') }}">
+           accept=".{{ extensiones|join(',.') }}">
   </div>
   <div class="campo">
     <label for="tabla_destino">Tabla destino</label>
@@ -21,26 +21,10 @@
     </select>
   </div>
   <div class="campo">
-    <label for="fuente">Fuente</label>
-    <input type="text" id="fuente" name="fuente" placeholder="RENIES, SIS, DIRIS...">
-  </div>
-  <div class="campo">
-    <label for="fecha_dato">Fecha del dato</label>
-    <input type="date" id="fecha_dato" name="fecha_dato" required>
-  </div>
-  <div class="campo">
-    <label for="fecha_inicio_periodo">Inicio del periodo (opcional)</label>
-    <input type="date" id="fecha_inicio_periodo" name="fecha_inicio_periodo">
-  </div>
-  <div class="campo">
-    <label for="fecha_fin_periodo">Fin del periodo (opcional)</label>
-    <input type="date" id="fecha_fin_periodo" name="fecha_fin_periodo">
-  </div>
-  <div class="campo">
     <label for="modo_carga">Modo de carga</label>
     <select id="modo_carga" name="modo_carga">
       <option value="INCREMENTAL">Incremental (agrega al histórico)</option>
-      <option value="SOBRESCRIBIR">Sobrescribir el periodo</option>
+      <option value="SOBRESCRIBIR">Sobrescribir filas existentes</option>
     </select>
   </div>
   <div class="campo acciones">
@@ -51,9 +35,9 @@
 
 <section class="panel">
   <h2>Cómo se aplica el archivo</h2>
-  <p>Al registrar el archivo se guarda su hash y queda en estado
-     <strong>VALIDADO</strong>. La aplicación de los datos la realiza el
-     administrador mediante los procedimientos almacenados del módulo de
-     análisis, de modo que cada cambio queda auditado.</p>
+  <p>El archivo debe tener en la primera fila los nombres de columna.
+     Son obligatorias <strong>codigo_ipress</strong> y
+     <strong>fecha_corte</strong> (AAAA-MM-DD). El sistema valida cada fila,
+     inserta las nuevas y registra cuántas entraron y cuántas se rechazaron.</p>
 </section>
 {% endblock %}

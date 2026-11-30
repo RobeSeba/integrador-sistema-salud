@@ -4,6 +4,7 @@ Flujo: leer archivo -> normalizar columnas -> validar filas -> insertar en una
 sola transaccion. Devuelve (insertadas, rechazadas, mensaje).
 """
 
+import re
 import unicodedata
 
 import pandas as pd
@@ -30,32 +31,64 @@ def _norm(nombre):
     return "_".join(t.strip().lower().replace("-", " ").split())
 
 
+def _con_encabezado(crudo):
+    """Busca (en las primeras 15 filas) la fila que tiene los encabezados."""
+    for i in range(min(15, len(crudo))):
+        nombres = [_norm(c) for c in crudo.iloc[i].tolist()]
+        if all(o in nombres for o in OBLIGATORIAS):
+            df = crudo.iloc[i + 1:].copy()
+            df.columns = nombres
+            return df.reset_index(drop=True)
+    # No se encontro: se usa la primera fila para poder informar que columnas hay
+    if len(crudo) == 0:
+        return crudo
+    df = crudo.iloc[1:].copy()
+    df.columns = [_norm(c) for c in crudo.iloc[0].tolist()]
+    return df.reset_index(drop=True)
+
+
+def _leer_csv(ruta):
+    for enc in ("utf-8-sig", "latin-1"):
+        try:
+            with open(ruta, encoding=enc) as fh:
+                lineas = [l for l in fh.read().splitlines() if l.strip()]
+            break
+        except UnicodeDecodeError:
+            continue
+    if not lineas:
+        return pd.DataFrame()
+    muestra = lineas[: min(15, len(lineas))]
+    sep = max([",", ";", "\t", "|"], key=lambda d: sum(l.count(d) for l in muestra))
+    import io
+    return pd.read_csv(io.StringIO("\n".join(lineas)), header=None, sep=sep,
+                       dtype=object, engine="python")
+
+
 def leer_archivo(ruta):
     ext = ruta.rsplit(".", 1)[-1].lower()
     if ext in ("xlsx", "xls"):
-        df = pd.read_excel(ruta, dtype=object)
+        crudo = pd.read_excel(ruta, header=None, dtype=object)
     else:
-        for enc in ("utf-8-sig", "latin-1"):
-            try:
-                df = pd.read_csv(ruta, sep=None, engine="python", dtype=object, encoding=enc)
-                break
-            except UnicodeDecodeError:
-                continue
-    df.columns = [_norm(c) for c in df.columns]
-    return df
+        crudo = _leer_csv(ruta)
+    crudo = crudo.dropna(how="all").reset_index(drop=True)
+    return _con_encabezado(crudo)
 
 
 def preparar(df, columnas_tabla):
     """Valida y limpia. Devuelve (df_valido, n_rechazadas, columnas_ignoradas)."""
     faltan = [c for c in OBLIGATORIAS if c not in df.columns]
     if faltan:
-        raise ErrorCarga("Faltan columnas obligatorias: " + ", ".join(faltan))
+        raise ErrorCarga(
+            "Faltan columnas obligatorias: " + ", ".join(faltan)
+            + ". Columnas encontradas en el archivo: "
+            + (", ".join(str(c) for c in list(df.columns)[:8]) or "ninguna")
+        )
     usables = [c for c in df.columns if c in columnas_tabla]
     ignoradas = [c for c in df.columns if c not in columnas_tabla]
     df = df[usables].copy()
     total = len(df)
 
-    df["codigo_ipress"] = pd.to_numeric(df["codigo_ipress"], errors="coerce")
+    df["codigo_ipress"] = pd.to_numeric(df["codigo_ipress"].map(_limpiar_numero), errors="coerce")
     fechas = pd.to_datetime(df["fecha_corte"], errors="coerce", format="mixed", dayfirst=False)
     df["fecha_corte"] = fechas.dt.date
     df = df[df["codigo_ipress"].notna() & fechas.notna()].copy()
@@ -67,16 +100,30 @@ def preparar(df, columnas_tabla):
         if c in TEXTO:
             df[c] = df[c].astype("string").str.strip()
         else:
-            df[c] = pd.to_numeric(df[c], errors="coerce")
+            df[c] = pd.to_numeric(df[c].map(_limpiar_numero), errors="coerce")
     df = df.drop_duplicates(subset=OBLIGATORIAS, keep="last")
     return df, total - len(df), ignoradas
+
+
+def _limpiar_numero(v):
+    """'1,200' -> 1200 ; '12,5' -> 12.5 ; ' 300 ' -> 300 (Excel/CSV con formato)."""
+    if isinstance(v, str):
+        t = v.strip().replace(" ", "")
+        if re.fullmatch(r"\d{1,3}(,\d{3})+(\.\d+)?", t):
+            t = t.replace(",", "")
+        else:
+            t = t.replace(",", ".")
+        return t
+    return v
 
 
 def _a_python(v):
     if v is None or v is pd.NA or (isinstance(v, float) and v != v):
         return None
     if hasattr(v, "item"):
-        return v.item()
+        v = v.item()
+    if isinstance(v, float) and v.is_integer():
+        return int(v)  # 500.0 -> 500 (columnas INT/BIGINT)
     return v
 
 
