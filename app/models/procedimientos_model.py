@@ -11,6 +11,8 @@ normaliza a listas de diccionarios para que las vistas los pinten y el
 exportador los convierta a CSV/XLSX.
 """
 
+from numbers import Number
+
 from .base_model import BaseModel, normalizar_filas
 
 PROCEDIMIENTOS = {
@@ -104,9 +106,19 @@ class ProcedimientosModel(BaseModel):
         resultados = []
         for indice, (columnas, filas) in enumerate(crudos):
             filas_norm = [tuple(fila) for fila in filas]
+
+            # Alinea tambien el encabezado de los resultados dinamicos con sus
+            # valores numericos, incluso si la primera fila contiene None.
+            columnas_numericas = [
+                i for i in range(len(columnas))
+                if any(isinstance(fila[i], Number) and not isinstance(fila[i], bool)
+                       for fila in filas_norm)
+            ]
+
             resultados.append({
                 "nombre": nombres[indice] if indice < len(nombres) else f"Resultado {indice + 1}",
                 "columnas": columnas,
+                "columnas_numericas": columnas_numericas,
                 "filas": filas_norm,
                 "total_filas": len(filas_norm),
             })
